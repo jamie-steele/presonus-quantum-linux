@@ -86,9 +86,15 @@ jobs:
           - id: debian-13
             family: debian
             image: debian:13
-          - id: fedora
+          - id: fedora-43
             family: fedora
             image: fedora:43
+          - id: fedora-44
+            family: fedora
+            image: fedora:44
+          - id: fedora-45
+            family: fedora
+            image: fedora:45
           - id: opensuse
             family: opensuse
             image: opensuse/tumbleweed:latest
