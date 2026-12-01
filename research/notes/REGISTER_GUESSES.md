@@ -55,6 +55,29 @@ and captured transient nonzero `0x10104` values such as `0x00400003` and `0x00a0
 **Observed Linux, 2026-08-15:** the local `1c67:0104` reports 15 record and 15 playback addresses per
 segment. `0x10200 = 0x00001a1a`, confirming 26 channels in both directions.
 
+**Observed Windows, 2026-12-01:** a QEMU trace log of the BAR0 accesses
+made by the vendor Windows driver, streaming at three rates. The guest
+reached the device through VFIO PCI passthrough, and QEMU logged each access
+with its `vfio_region_*` trace events. The frame rate is the bit-8 interrupt
+rate times the block length:
+
+| Rate | `0x10200` | Buffer / block (frames) | Interrupts/s | Frames/s |
+|---:|---:|---:|---:|---:|
+| 48 kHz | `0x1a1a` | 12032 / 256 | 187.5 | ~48,000 |
+| 96 kHz | `0x1212` | 24064 / 512 | 187.5 | ~96,000 |
+| 192 kHz | `0x0808` | 48128 / 1024 | 187.5 | ~192,000 |
+
+- The device reports 18 channels per direction at 96 kHz and 8 at 192 kHz.
+  The frame width changes with the band; unused channels are not blanked.
+- Windows doubles the block length per speed band. This keeps the period
+  at 5.33 ms and the buffer at 47 blocks (about 250 ms) in every band.
+- Record and playback always used the same buffer and block lengths.
+- Before each stream Windows reads `0x10200`, writes the length registers,
+  then the page-table high and low words, then polls `0x10308` (`0x101`).
+- 44.1, 88.2 and 176.4 kHz were not exercised.
+
+The rate-change command sequence is in `research/notes/TCI_PROTOCOL.md`.
+
 ## Legacy Identity Reads
 
 Offsets `0x0000`, `0x0004`, `0x0008`, `0x0010`, `0x0014`, and `0x0104` are read during vendor
