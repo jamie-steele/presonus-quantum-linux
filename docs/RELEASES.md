@@ -14,8 +14,9 @@ messages, patch hashes, reconstructed source hash, and packaging commit.
 The native-package workflow adds `quantum-dkms` DEB and RPM assets to an existing
 RFC release after install/upgrade/removal tests. These are **source/DKMS packages**,
 not precompiled kernel modules. Native packages currently target **x86_64 only**:
-Ubuntu 22.04/24.04, Debian 12/13, Fedora 43, and openSUSE Tumbleweed. Arch continues to use
-the source installer below. No live host installation is implied by these checks.
+Ubuntu 22.04/24.04, Debian 12/13, Fedora 43/44/45, and openSUSE Tumbleweed.
+Arch continues to use the source installer below. No live host installation is
+implied by these checks.
 
 ### Distribution compatibility
 
@@ -25,7 +26,7 @@ the source installer below. No live host installation is implied by these checks
 | Pop!_OS 22.04 / 24.04 | Same APT feed / DEB | Ubuntu-base coverage; System76 kernels, boot hooks and desktop sessions require separate validation. |
 | Linux Mint 21.x / 22.x | Same APT feed / DEB | Ubuntu 22.04 / 24.04 base coverage, not a claim of Mint desktop or hardware acceptance. |
 | Debian 12 / 13 | Same APT feed / DEB | Native lifecycle, stock dependencies and UCM parsing are release gates. |
-| Fedora 43 | `.fc43.x86_64.rpm` | Fedora-specific dependencies and native lifecycle checks. |
+| Fedora 43 / 44 / 45 | `.fc43.x86_64.rpm` | One RPM; Fedora-specific dependencies and native lifecycle checks on each. |
 | openSUSE Tumbleweed | `.suse.x86_64.rpm` | SUSE-specific dependencies and native lifecycle checks. |
 | Arch Linux | Source/DKMS archive | Rolling kernel build, source install/remove and staged audio checks; no native Arch package yet. |
 
@@ -82,7 +83,7 @@ Install headers for the kernel you will boot before installing the package:
 sudo apt install linux-headers-$(uname -r)
 sudo apt install --no-install-recommends --no-remove ./quantum-dkms_<version>_amd64.deb
 
-# Fedora 43:
+# Fedora 43 / 44 / 45 (the same .fc43 RPM):
 sudo dnf install kernel-devel-$(uname -r)
 sudo dnf install ./quantum-dkms-<version>.fc43.x86_64.rpm
 
@@ -95,6 +96,11 @@ The package manager installs runtime/build dependencies. RPM files are currently
 unsigned standalone release assets, not a signed RPM repository; verify the
 release checksum and review any local-package trust prompt. Do not disable your
 system's repository signature checks. Alternate kernels require matching headers.
+Fedora 45 ships RPM 6.1, whose default `_pkgverify_level all` makes plain
+`rpm -i` refuse these unsigned files; install them with
+`dnf install ./<file>.rpm` as shown above, which reports
+`skipped OpenPGP checks` for the local package. Fedora 44 and 45 checks cover
+only packages built after those releases joined the test matrix.
 
 Native scripts build for installed kernels with usable headers, refresh module
 indexes and existing boot images, and never load/unload modules or restart audio.
@@ -412,11 +418,12 @@ Multipart full driver submissions work; incremental patches needing a kernel bas
 or a changed module layout fail visibly and require a packaging update. No failed
 candidate is silently published or skipped. Backlogs drain one series per run.
 
-New source archives are checked on Ubuntu 22.04/24.04, Debian 12/13, Fedora 43, openSUSE
-Tumbleweed, and Arch x86_64. Each disposable container installs its own kernel
-headers and tests DKMS build/install/remove, UCM parsing, and staged copies of both
-WirePlumber formats and backend policy. Logs record image digest, distro, and exact
-kernel. Rolling images can reveal new kernel incompatibilities and block release.
+New source archives are checked on Ubuntu 22.04/24.04, Debian 12/13, Fedora
+43/44/45, openSUSE Tumbleweed, and Arch x86_64. Each disposable container
+installs its own kernel headers and tests DKMS build/install/remove, UCM
+parsing, and staged copies of both WirePlumber formats and backend policy. Logs
+record image digest, distro, and exact kernel. Rolling images can reveal new
+kernel incompatibilities and block release.
 
 Native-package tests also run on pull requests, without release-write permission
 or publication. The signed-APT tests resolve package dependencies against each

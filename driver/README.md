@@ -23,6 +23,9 @@ this repository. See [the original RFC](https://lore.kernel.org/all/202608200836
 [contribution instructions](../CONTRIBUTING.md). Experimental DKMS distribution
 is described in [RELEASES.md](../docs/RELEASES.md).
 
+For an opt-in build with Miles Ramage’s high-rate and duplex-attach fixes, see
+[the December RFC candidate](../research/patches/miles-high-rates-duplex/README.md).
+
 ## Duplex contract
 
 The in-house fallback exposes one duplex PCM:
