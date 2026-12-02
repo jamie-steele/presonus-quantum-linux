@@ -146,6 +146,8 @@ esac''',
 def build_rpm(payload, output, upstream, revision, family, work, environment):
     top = work / family
     top.mkdir()
+    # One Fedora RPM is lifecycle-tested on every Fedora release in the CI
+    # matrix (currently 43, 44 and 45). The fc43 tag keeps asset names stable.
     release = revision + (".fc43" if family == "fedora" else ".suse")
     dependencies = "alsa-ucm" if family == "fedora" else "alsa-ucm-conf"
     version = f"{upstream}-{revision}"

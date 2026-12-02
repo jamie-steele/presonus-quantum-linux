@@ -11,7 +11,12 @@ export LC_ALL=C
 rpm_checked() {
     local log
     log=$(mktemp)
-    rpm "$@" 2>&1 | tee "$log"
+    # The candidate RPMs are unsigned build outputs whose bytes are checked
+    # against SHA256SUMS below. Fedora 45 (RPM 6.1) defaults to
+    # _pkgverify_level=all and refuses them; keep the digest-only level that
+    # Fedora 43/44 and openSUSE Tumbleweed use by default instead of disabling
+    # verification. Users install through dnf/zypper, which accept local files.
+    rpm --define '_pkgverify_level digest' "$@" 2>&1 | tee "$log"
     # rpm may return success even when a post-install scriptlet fails.
     if grep -qi 'scriptlet failed' "$log"; then
         echo 'RPM scriptlet failed despite the transaction exit status.' >&2
@@ -81,6 +86,8 @@ case "$family" in
     fedora|opensuse)
         suffix=fc43
         [[ "$family" == fedora ]] || suffix=suse
+        (cd "$packages" && sha256sum -c native-*-SHA256SUMS)
+        (cd "$upgrade" && sha256sum -c native-*-SHA256SUMS)
         # Dependencies were installed by the distro's own manager above.
         rpm_checked -ivh "$packages"/*".$suffix.x86_64.rpm"
         check_installed "$old_version"
