@@ -58,6 +58,34 @@ control response code `0x01` with one little-endian `u32` status; zero is succes
 stops DMA and frees its DMA resources before issuing the setter, then reads the rate back. This is
 static-analysis evidence from the exact x86_64 DriverKit slice, not yet an observed Linux write.
 
+### Windows rate changes, observed 2026-12-01
+
+**Observed Windows:** this comes from a QEMU trace log of the BAR0 accesses
+made by the vendor Windows driver while it ran a Quantum 2626. The guest had
+the device through VFIO PCI passthrough, and QEMU's `vfio_region_*` trace
+events logged every access. Command and response payloads live in DMA memory,
+so the log shows message lengths, not bytes. The sequence was the same at
+48→96 kHz and 96→192 kHz:
+
+1. Audio DMA stops (`0x11000 = 0`) and both page-table register sets are
+   cleared.
+2. The host sends a 16-byte TCI message: an 8-byte payload, the size of the
+   statically recovered `0x32` `{clock source, rate enum}` payload.
+3. After about 210-250 ms, two RX messages arrive: 12 bytes (a 4-byte
+   payload, the size of the `0x01` status) and 16 bytes (unidentified,
+   possibly an event on channel `0x32`).
+4. The host sends a 12-byte message (4-byte payload, the size of a `0x31`
+   clock-source request). A 16-byte reply follows within 1 ms (8-byte
+   payload, the size of the device-rate and clock-rate pair).
+5. The host reads `0x10200` again; it now reports the new band's channel
+   counts. The host then programs the page tables.
+
+The upstream RFC's setter sends a 4-byte payload (the rate in Hz), so its
+message is 12 bytes, not 16. Message codes and payload values still need a
+guest-memory dump of the command pages taken during a rate change. Before
+many stream starts, Windows also sent a 16-byte message that got a 12-byte
+reply in under 1 ms; what it is remains unknown.
+
 Additional statically identified commands are `0x34` set clock source, `0x38` set serial number,
 `0x39` get serial number, and `0x3d` get latency.
 
