@@ -23,6 +23,8 @@ mkdir -p -- "$module_dir"
 cp -a -- "$(dirname -- "$source_file")/." "$module_dir/"
 
 printf 'Candidate build directory: %s\n' "$build_dir"
+# Give git apply its own root even when TMPDIR is inside a Git checkout.
+git -C "$build_dir" init --quiet --template=
 for patch in "$patch_dir"/0[1-5]-*.patch; do
     git -C "$build_dir" apply --whitespace=error "$patch"
 done
